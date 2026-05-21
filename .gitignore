@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Dataset (large, downloaded via kagglehub)
+data/raw/*.csv
+fake_job_postings.csv
+
+# Generated artifacts
+artifacts/*.joblib
+artifacts/*.json
+artifacts/*.csv
+artifacts/cache/
+artifacts/reranker/
+
+# Audit deliverables ARE tracked (small markdown + CSV templates)
+!artifacts/audit/
+!artifacts/audit/**
+
+# Reports ARE tracked (LLM analysis input/output)
+!artifacts/reports/
+!artifacts/reports/**
+
+# CatBoost training metadata
+catboost_info/
+checkpoints/

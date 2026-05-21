@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Training Primer</title>
+  <style>
+    :root {
+      --bg-1: #f3eadb;
+      --bg-2: #d6e4d7;
+      --bg-3: #f8f7f1;
+      --ink: #1b231f;
+      --muted: #52605a;
+      --accent: #b44f2f;
+      --accent-2: #2f6b55;
+      --line: rgba(27, 35, 31, 0.12);
+      --card: rgba(255, 252, 246, 0.84);
+      --shadow: 0 24px 80px rgba(41, 47, 44, 0.12);
+      --mono: "SFMono-Regular", "Menlo", "Monaco", monospace;
+      --sans: "Avenir Next", "Segoe UI", sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top left, rgba(180, 79, 47, 0.16), transparent 26%),
+        radial-gradient(circle at 88% 18%, rgba(47, 107, 85, 0.18), transparent 22%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2) 52%, var(--bg-3));
+      color: var(--ink);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      border-radius: 999px;
+      pointer-events: none;
+      filter: blur(8px);
+      opacity: 0.5;
+    }
+
+    body::before {
+      width: 340px;
+      height: 340px;
+      right: -90px;
+      top: 10vh;
+      background: rgba(180, 79, 47, 0.1);
+    }
+
+    body::after {
+      width: 320px;
+      height: 320px;
+      left: -90px;
+      bottom: 8vh;
+      background: rgba(47, 107, 85, 0.11);
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 4.5rem 5.5rem 5rem;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 1.5rem;
+      opacity: 0;
+      transform: translateX(40px) scale(0.985);
+      transition: opacity 300ms ease, transform 300ms ease;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+    }
+
+    .slide-number {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      line-height: 1.02;
+      font-family: var(--serif);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    h1 {
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      max-width: 12ch;
+    }
+
+    h2 {
+      font-size: clamp(2.3rem, 4.2vw, 4rem);
+      max-width: 13ch;
+    }
+
+    p, li {
+      font-size: clamp(1.04rem, 1.5vw, 1.3rem);
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .lede {
+      font-size: clamp(1.2rem, 2vw, 1.55rem);
+      max-width: 56rem;
+      color: var(--muted);
+    }
+
+    .content {
+      display: grid;
+      align-items: center;
+      gap: 1.6rem;
+    }
+
+    .two-col {
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+
+    .three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 24px;
+      padding: 1.35rem 1.45rem;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .stack {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(47, 107, 85, 0.1);
+      color: var(--accent-2);
+      font-family: var(--mono);
+      font-size: 0.83rem;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.1rem;
+    }
+
+    .diagram {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.8rem;
+      align-items: center;
+    }
+
+    .flow-node {
+      position: relative;
+      min-height: 132px;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 252, 246, 0.72);
+      display: grid;
+      align-content: start;
+      gap: 0.45rem;
+    }
+
+    .flow-node:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -0.72rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .node-title {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .node-body {
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+
+    .code {
+      font-family: var(--mono);
+      background: rgba(27, 35, 31, 0.08);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      white-space: pre-wrap;
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    .equation {
+      font-family: var(--serif);
+      font-size: clamp(1.8rem, 3vw, 2.8rem);
+      line-height: 1.15;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: 1.1fr 1.8fr;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.38rem;
+      padding: 0.6rem;
+      border-radius: 18px;
+      background: rgba(27, 35, 31, 0.05);
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #fff;
+      background: #d6d6d1;
+    }
+
+    .cell.hi-1 { background: #d49260; }
+    .cell.hi-2 { background: #b44f2f; }
+    .cell.hi-3 { background: #2f6b55; }
+    .cell.lo { color: #404844; background: #ebe7de; }
+
+    .axis-list {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .axis-row {
+      display: grid;
+      grid-template-columns: 8.5rem 1fr;
+      gap: 0.6rem;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+    }
+
+    .axis-bar {
+      height: 0.7rem;
+      border-radius: 999px;
+      background: rgba(27, 35, 31, 0.08);
+      overflow: hidden;
+    }
+
+    .axis-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .compare-block {
+      padding: 1rem 1.1rem;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.48);
+    }
+
+    .compare-block h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .tree {
+      display: grid;
+      gap: 0.7rem;
+    }
+
+    .tree-layer {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .tree-node {
+      min-width: 160px;
+      padding: 0.85rem 1rem;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 252, 246, 0.74);
+      text-align: center;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .progress {
+      width: min(420px, 45vw);
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(27, 35, 31, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 250ms ease;
+    }
+
+    .kbd {
+      font-family: var(--mono);
+      border: 1px solid rgba(27, 35, 31, 0.18);
+      border-bottom-width: 3px;
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 8px;
+      padding: 0.18rem 0.45rem;
+    }
+
+    .big-stat {
+      font-family: var(--serif);
+      font-size: clamp(3rem, 5vw, 4.8rem);
+      color: var(--accent);
+      line-height: 0.95;
+    }
+
+    .artifact-list {
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .artifact {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.44);
+      border: 1px solid var(--line);
+    }
+
+    .artifact code,
+    .artifact strong {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+    }
+
+    .centered {
+      align-content: center;
+    }
+
+    @media (max-width: 1100px) {
+      .slide {
+        padding: 3.25rem 2rem 4rem;
+      }
+
+      .two-col,
+      .three-col,
+      .compare,
+      .matrix,
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-node:not(:last-child)::after {
+        content: "↓";
+        right: auto;
+        left: 50%;
+        top: auto;
+        bottom: -1rem;
+        transform: translateX(-50%);
+      }
+
+      .artifact {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <section class="slide active">
+      <div class="slide-header">
+        <div class="eyebrow">ML Training Primer</div>
+        <div class="slide-number">01 / 11</div>
+      </div>
+      <div class="content centered">
+        <div class="pill">Para engenheiro de software entrando em ML</div>
+        <h1>O que significa treinar um modelo no seu PC</h1>
+        <p class="lede">Neste deck, a ideia não é explicar buzzwords. É desmontar o pipeline real: dataset, algoritmos, vetor numérico, otimização, artefatos salvos em disco e por que `fit()` não é mágica.</p>
+      </div>
+      <div class="footer">
+        <div>Use <span class="kbd">←</span> <span class="kbd">→</span> ou <span class="kbd">Space</span> para navegar</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Visão Geral</div>
+        <div class="slide-number">02 / 11</div>
+      </div>
+      <div class="content">
+        <div>
+          <h2>Treino de ML é um pipeline de algoritmos, não um algoritmo só</h2>
+          <p class="lede">No projeto de vagas falsas, você não está “criando um ChatGPT”. Está montando um sistema especializado que aprende um mapeamento entre entrada rotulada e saída binária.</p>
+        </div>
+        <div class="diagram flow">
+          <div class="flow-node">
+            <div class="node-title">1. Dataset</div>
+            <div class="node-body">CSV com vagas e coluna alvo <code>fraudulent</code>.</div>
+          </div>
+          <div class="flow-node">
+            <div class="node-title">2. Features</div>
+            <div class="node-body">Texto, categorias e flags numéricas viram entrada do pipeline.</div>
+          </div>
+          <div class="flow-node">
+            <div class="node-title">3. Representação</div>
+            <div class="node-body"><code>TF-IDF</code> e <code>OneHotEncoder</code> convertem tudo para números.</div>
+          </div>
+          <div class="flow-node">
+            <div class="node-title">4. Classificador</div>
+            <div class="node-body"><code>LogisticRegression</code> aprende pesos.</div>
+          </div>
+          <div class="flow-node">
+            <div class="node-title">5. Artefato</div>
+            <div class="node-body">Pipeline treinado é salvo como arquivo local.</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Você orquestra o pipeline; a biblioteca implementa os algoritmos.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Dados</div>
+        <div class="slide-number">03 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>O treino começa com exemplos rotulados</h2>
+          <p class="lede">Machine learning supervisionado significa ter pares <code>(X, y)</code>: entradas e resposta correta. O algoritmo aprende uma função aproximada que tenta generalizar para dados nunca vistos.</p>
+          <div class="card">
+            <div class="code">X = {
+  title: "Marketing Specialist",
+  description: "...",
+  requirements: "...",
+  employment_type: "Full-time",
+  has_company_logo: 1
+}
+
+y = 0  # vaga legítima</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="compare">
+            <div class="compare-block">
+              <h3>Software tradicional</h3>
+              <p>Você escreve as regras de decisão explicitamente.</p>
+            </div>
+            <div class="compare-block">
+              <h3>ML supervisionado</h3>
+              <p>Você escolhe uma família de funções e deixa os dados ajustarem os parâmetros internos.</p>
+            </div>
+          </div>
+          <p>Objetivo formal: aprender uma função <code>f(X) ≈ y</code> que tenha baixo erro fora do conjunto de treino.</p>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Sem rótulo confiável, não existe treino supervisionado confiável.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Representação</div>
+        <div class="slide-number">04 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>O texto precisa virar vetor numérico</h2>
+          <p class="lede">Algoritmos clássicos não operam em strings cruas. Eles operam em vetores, matrizes e funções de custo. Por isso usamos algoritmos de featurização antes do classificador.</p>
+          <div class="card">
+            <ul>
+              <li><code>combine_text_columns()</code> junta título, descrição, requisitos e benefícios.</li>
+              <li><code>TfidfVectorizer</code> transforma o texto em um vetor esparso de termos relevantes.</li>
+              <li><code>OneHotEncoder</code> transforma categorias como <code>Full-time</code> em colunas binárias.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card matrix">
+          <div class="code">"remote job no experience"
+
+→ tokenização
+→ vocabulário
+→ índices
+→ pesos TF-IDF</div>
+          <div class="matrix-grid">
+            <div class="cell hi-2">0.92</div>
+            <div class="cell lo">0.00</div>
+            <div class="cell hi-1">0.31</div>
+            <div class="cell lo">0.00</div>
+            <div class="cell hi-3">0.57</div>
+            <div class="cell lo">0.00</div>
+            <div class="cell lo">0.00</div>
+            <div class="cell lo">0.00</div>
+            <div class="cell hi-1">0.28</div>
+            <div class="cell lo">0.00</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Representação ruim limita o modelo, mesmo com algoritmo “bom”.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">TF-IDF</div>
+        <div class="slide-number">05 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>`TF-IDF` aprende um espaço vetorial de texto</h2>
+          <p class="lede">Ele não “entende semântica” como um transformer. O que ele faz é atribuir peso estatístico a termos com base em frequência local e raridade global.</p>
+          <div class="card">
+            <div class="equation">TF-IDF(t, d) = TF(t, d) × IDF(t)</div>
+            <p><strong>TF</strong>: frequência do termo no documento.<br><strong>IDF</strong>: penalização para termos que aparecem em quase todos os documentos.</p>
+          </div>
+        </div>
+        <div class="card axis-list">
+          <div class="axis-row"><span>engineer</span><div class="axis-bar"><div class="axis-fill" style="width: 24%"></div></div></div>
+          <div class="axis-row"><span>wire transfer</span><div class="axis-bar"><div class="axis-fill" style="width: 92%"></div></div></div>
+          <div class="axis-row"><span>urgent hire</span><div class="axis-bar"><div class="axis-fill" style="width: 72%"></div></div></div>
+          <div class="axis-row"><span>benefits</span><div class="axis-bar"><div class="axis-fill" style="width: 31%"></div></div></div>
+          <div class="axis-row"><span>commission only</span><div class="axis-bar"><div class="axis-fill" style="width: 82%"></div></div></div>
+          <p>Termos muito comuns discriminam pouco. Termos raros e repetidos em certos casos podem ter peso discriminativo alto.</p>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Saída típica: matriz esparsa com milhares de colunas e poucos valores não zero por vaga.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Categorias</div>
+        <div class="slide-number">06 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>`OneHotEncoder` transforma categorias em eixos binários</h2>
+          <p class="lede">Algoritmos lineares não operam em strings como <code>"Full-time"</code>. Eles precisam que cada categoria vire uma dimensão observável no vetor final.</p>
+          <div class="card">
+            <div class="code">employment_type = "Contract"
+
+→ employment_type_Full-time = 0
+→ employment_type_Part-time = 0
+→ employment_type_Contract  = 1</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tree">
+            <div class="tree-layer">
+              <div class="tree-node">employment_type</div>
+            </div>
+            <div class="tree-layer">
+              <div class="tree-node">Full-time</div>
+              <div class="tree-node">Part-time</div>
+              <div class="tree-node">Contract</div>
+            </div>
+            <div class="tree-layer">
+              <div class="tree-node">0</div>
+              <div class="tree-node">0</div>
+              <div class="tree-node">1</div>
+            </div>
+          </div>
+          <p>O encoder “aprende” o conjunto de categorias vistas no treino e reaplica o mesmo mapeamento na inferência.</p>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Isso é estado treinado também, não só preprocessing descartável.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Classificador</div>
+        <div class="slide-number">07 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>`LogisticRegression` aprende pesos para separar as classes</h2>
+          <p class="lede">Apesar do nome, ela é um modelo de classificação binária quando usada com função sigmoide. A decisão começa linear e depois vira probabilidade.</p>
+          <div class="card">
+            <div class="equation">z = w · x + b</div>
+            <div class="equation">p(y=1|x) = 1 / (1 + e<sup>-z</sup>)</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="big-stat">30k+</div>
+          <p>Em texto vetorizado, o espaço pode ter dezenas de milhares de dimensões. A regressão logística aprende um peso para cada eixo relevante e busca um hiperplano que separe fraude de não fraude.</p>
+          <p>Coeficiente positivo grande: empurra para fraude. Coeficiente negativo: empurra para vaga legítima.</p>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Modelo linear não significa simplório; significa hipótese geométrica específica.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">fit()</div>
+        <div class="slide-number">08 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>O que acontece dentro de <code>pipeline.fit(x_train, y_train)</code></h2>
+          <div class="card">
+            <ol>
+              <li>O pipeline ajusta o <code>TF-IDF</code>: vocabulário, índices e pesos de IDF.</li>
+              <li>O pipeline ajusta o <code>OneHotEncoder</code>: categorias conhecidas.</li>
+              <li>O pipeline ajusta o <code>SimpleImputer</code>: medianas e modos por coluna.</li>
+              <li>O classificador resolve um problema de otimização para encontrar <code>w</code> e <code>b</code>.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="card">
+          <div class="equation">Loss = -[y log(p) + (1-y) log(1-p)]</div>
+          <p>Essa é a <strong>log loss</strong>. Se o modelo dá alta probabilidade para a resposta errada, o custo cresce muito. O solver tenta minimizar a soma dessa loss no conjunto de treino, geralmente com regularização para evitar overfitting.</p>
+          <div class="code"># visão conceitual
+initialize weights
+repeat:
+  predict probabilities
+  measure error
+  update weights
+until convergence</div>
+        </div>
+      </div>
+      <div class="footer">
+        <div><code>fit()</code> é uma orquestração de vários estimadores com estado.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Artefato</div>
+        <div class="slide-number">09 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>Sim, o modelo vira um arquivo local no seu computador</h2>
+          <p class="lede">No nosso projeto, o artefato salvo não é só “a regressão”. É o pipeline inteiro serializado: preprocessamento, vocabulário, encoder, imputação e pesos treinados.</p>
+          <div class="card">
+            <div class="code">artifacts/model.joblib
+
+contém:
+- vocabulário TF-IDF
+- pesos IDF
+- categorias do one-hot
+- medianas / modos
+- coeficientes da regressão
+- intercepto
+- estrutura do pipeline</div>
+          </div>
+        </div>
+        <div class="card artifact-list">
+          <div class="artifact">
+            <strong>model.joblib</strong>
+            <span>Snapshot serializado do pipeline treinado.</span>
+          </div>
+          <div class="artifact">
+            <strong>metrics.json</strong>
+            <span>Métricas de avaliação, metadata do treino e evidência de desempenho.</span>
+          </div>
+          <div class="artifact">
+            <strong>predictions.csv</strong>
+            <span>Resultado da inferência sobre novos exemplos.</span>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Biblioteca pronta + estado aprendido = modelo utilizável em produção.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Escolhas</div>
+        <div class="slide-number">10 / 11</div>
+      </div>
+      <div class="content two-col">
+        <div class="stack">
+          <h2>O valor do engenheiro está nas escolhas, não em reimplementar álgebra</h2>
+          <p class="lede">Em ML aplicado, usar `scikit-learn` não é “atalho indevido”. É equivalente a usar um banco, um framework web ou um solver pronto em vez de reinventar tudo.</p>
+          <div class="card compare">
+            <div class="compare-block">
+              <h3>Parâmetros</h3>
+              <p>São aprendidos pelo algoritmo durante o treino: pesos, vocabulário, categorias observadas.</p>
+            </div>
+            <div class="compare-block">
+              <h3>Hiperparâmetros</h3>
+              <p>São escolhidos por você antes do treino: <code>max_features</code>, <code>ngram_range</code>, <code>max_iter</code>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <ul>
+            <li>Você define o problema e a coluna alvo.</li>
+            <li>Você modela o pipeline e previne leakage.</li>
+            <li>Você escolhe representação e métrica.</li>
+            <li>Você compara baseline, inspeciona erro e itera.</li>
+            <li>Você transforma um experimento em sistema reprodutível.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer">
+        <div>ML aplicado é engenharia de decisão orientada por dados e avaliação.</div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="slide-header">
+        <div class="eyebrow">Próximo Passo</div>
+        <div class="slide-number">11 / 11</div>
+      </div>
+      <div class="content">
+        <div class="stack">
+          <h2>O melhor próximo passo é executar um treino real e inspecionar o artefato</h2>
+          <p class="lede">Você já tem arquitetura, conceito e um baseline sensato. O próximo ganho de entendimento vem quando rodarmos o dataset, lermos as métricas e abrirmos o pipeline para ver o que foi aprendido.</p>
+        </div>
+        <div class="three-col">
+          <div class="card">
+            <div class="pill">1</div>
+            <p>Instalar dependências e baixar o dataset via `kagglehub`.</p>
+          </div>
+          <div class="card">
+            <div class="pill">2</div>
+            <p>Rodar `train.py`, observar `metrics.json` e discutir `precision`, `recall`, `F1` e `ROC AUC`.</p>
+          </div>
+          <div class="card">
+            <div class="pill">3</div>
+            <p>Inspecionar coeficientes do modelo e entender o que ele aprendeu de fato.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Arquivo: <span class="kbd">slides/ml-training-slides.html</span></div>
+        <div class="progress"><div class="progress-fill"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const progressBars = Array.from(document.querySelectorAll(".progress-fill"));
+    let index = 0;
+
+    function render() {
+      slides.forEach((slide, i) => {
+        slide.classList.toggle("active", i === index);
+      });
+
+      const progress = ((index + 1) / slides.length) * 100;
+      progressBars.forEach((bar) => {
+        bar.style.width = `${progress}%`;
+      });
+    }
+
+    function next() {
+      index = Math.min(index + 1, slides.length - 1);
+      render();
+    }
+
+    function prev() {
+      index = Math.max(index - 1, 0);
+      render();
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowRight", "PageDown", " "].includes(event.key)) {
+        event.preventDefault();
+        next();
+      }
+      if (["ArrowLeft", "PageUp", "Backspace"].includes(event.key)) {
+        event.preventDefault();
+        prev();
+      }
+      if (event.key === "Home") {
+        index = 0;
+        render();
+      }
+      if (event.key === "End") {
+        index = slides.length - 1;
+        render();
+      }
+    });
+
+    window.addEventListener("click", (event) => {
+      const leftSide = event.clientX < window.innerWidth * 0.35;
+      if (leftSide) {
+        prev();
+      } else {
+        next();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

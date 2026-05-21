@@ -1,0 +1,8 @@
+pandas>=2.2
+scikit-learn>=1.5
+joblib>=1.4
+kagglehub>=0.3
+catboost>=1.2
+sentence-transformers>=3.0
+datasets>=2.14
+accelerate>=1.1.0
